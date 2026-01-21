@@ -1,0 +1,33 @@
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: pg_app_prod
+    restart: always
+    environment:
+      # Valores puxados do arquivo .env
+      POSTGRES_DB: ${DB_NAME:-meubanco}
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      # 1. Configurações do Servidor
+      - ./config/postgresql.conf:/etc/postgresql/postgresql.conf
+      
+      # 2. Scripts de Inicialização (executam em ordem alfabética)
+      - ./scripts:/docker-entrypoint-initdb.d
+      
+      # 3. Persistência de Dados (garante que os dados não sumam ao parar o container)
+      - postgres_data:/var/lib/postgresql/data
+    
+    # Comando para forçar o uso do arquivo de config personalizado
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-admin} -d ${DB_NAME:-meubanco}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
